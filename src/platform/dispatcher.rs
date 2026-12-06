@@ -153,6 +153,13 @@ fn speak_on(
             session.command(&format!("SET SELF {option} {value}"))?;
         }
     }
+    if !config.voice.is_empty() {
+        // A control character would end the SSIP line and start another command.
+        if config.voice.chars().any(char::is_control) {
+            bail!("invalid Speech Dispatcher voice: {:?}", config.voice);
+        }
+        session.command(&format!("SET SELF SYNTHESIS_VOICE {}", config.voice))?;
+    }
 
     if text.is_empty() || generation.cancelled()? {
         return Ok(());
@@ -228,5 +235,82 @@ mod tests {
         let playback = speak_on(Box::new(client), "Hi\n.", &Config::default(), &generation);
         server.join().expect("mock dispatcher panicked")?;
         playback
+    }
+
+    #[test]
+    fn selects_the_configured_voice() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let generation = Queue::new(dir.path())?.generation()?;
+        let (client, server) = UnixStream::pair()?;
+        client.set_read_timeout(Some(POLL))?;
+        server.set_read_timeout(Some(TIMEOUT))?;
+
+        let server = thread::spawn(move || -> Result<()> {
+            let mut socket = BufReader::new(server);
+            let mut line = String::new();
+            for _ in 0..4 {
+                socket.read_line(&mut line)?;
+                socket.get_mut().write_all(b"200 OK\r\n")?;
+            }
+            for expected in [
+                "SET SELF RATE 50",
+                "SET SELF SYNTHESIS_VOICE it_IT-serena-high",
+                "SPEAK",
+            ] {
+                line.clear();
+                socket.read_line(&mut line)?;
+                assert_eq!(line.trim_end(), expected);
+                socket.get_mut().write_all(b"200 OK\r\n")?;
+            }
+            line.clear();
+            socket.read_line(&mut line)?;
+            socket.read_line(&mut line)?;
+            assert_eq!(line, "Ciao\r\n.\r\n");
+            socket
+                .get_mut()
+                .write_all(b"225-1\r\n225 QUEUED\r\n702-1\r\n702 END\r\n")?;
+            Ok(())
+        });
+
+        let config = Config {
+            voice: "it_IT-serena-high".into(),
+            rate: "50".into(),
+            ..Config::default()
+        };
+        let playback = speak_on(Box::new(client), "Ciao", &config, &generation);
+        server.join().expect("mock dispatcher panicked")?;
+        playback
+    }
+
+    #[test]
+    fn rejects_voice_names_with_line_breaks() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let generation = Queue::new(dir.path())?.generation()?;
+        let (client, server) = UnixStream::pair()?;
+        client.set_read_timeout(Some(POLL))?;
+        server.set_read_timeout(Some(TIMEOUT))?;
+
+        let server = thread::spawn(move || -> Result<()> {
+            let mut socket = BufReader::new(server);
+            let mut line = String::new();
+            for _ in 0..4 {
+                line.clear();
+                socket.read_line(&mut line)?;
+                socket.get_mut().write_all(b"200 OK\r\n")?;
+            }
+            // Nothing else may reach the dispatcher.
+            line.clear();
+            assert_eq!(socket.read_line(&mut line)?, 0);
+            Ok(())
+        });
+
+        let config = Config {
+            voice: "x\r\nQUIT".into(),
+            ..Config::default()
+        };
+        let error = speak_on(Box::new(client), "Hi", &config, &generation).unwrap_err();
+        assert!(format!("{error:#}").contains("invalid Speech Dispatcher voice"));
+        server.join().expect("mock dispatcher panicked")?;
+        Ok(())
     }
 }
