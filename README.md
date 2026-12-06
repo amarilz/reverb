@@ -10,8 +10,9 @@ Reverb reads clipboard text aloud. Select text, trigger a shortcut, and keep wor
 
 ## Installation
 
-Download a prebuilt archive from the [GitHub Releases](https://github.com/amarilz/reverb/releases)
-page. Releases include macOS and Linux for x86-64 and ARM64, plus Windows x86-64.
+Download a prebuilt archive from the [GitHub Releases](https://github.com/amarilz/reverb/releases) page and extract the executable. Rust and Cargo are only needed when building from source. Releases include macOS and Linux for x86-64 and ARM64, plus Windows x86-64.
+
+For installation commands, platform dependencies and global shortcuts, see [macOS with Hammerspoon](SETUP.md#macos-hammerspoon) and [Linux with GNOME and Piper](SETUP.md#linux-ubuntu-gnome-on-wayland).
 
 ### From source
 
@@ -25,10 +26,6 @@ cargo install --locked --path . --force # installs into ~/.cargo/bin by default
 
 On Linux, install a clipboard reader (`wl-clipboard`, `xclip` or `xsel`) and at least one speech engine. For Speech Dispatcher, install `spd-say` and make the dispatcher available through its normal user socket or `SPEECHD_ADDRESS`.
 On Windows, the app uses Windows PowerShell and the installed System.Speech voices.
-
-For platform dependencies and global shortcuts, see the setup guides for
-[macOS with Hammerspoon](SETUP.md#macos-hammerspoon) and
-[Linux with GNOME and Piper](SETUP.md#linux-ubuntu-gnome-on-wayland).
 
 ## Configuration
 

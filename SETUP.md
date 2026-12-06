@@ -9,14 +9,17 @@ Set up Reverb and assign keyboard shortcuts to read and stop speech.
 
 ### 1. Install Reverb and check the voices
 
-From the repository root, with Rust and Cargo installed:
+Download the macOS archive from [GitHub Releases](https://github.com/amarilz/reverb/releases).
+Choose `reverb-macos-aarch64.tar.gz` for Apple Silicon or `reverb-macos-x86_64.tar.gz` for Intel. Install the binary in `~/.local/bin`.
+The example assumes the Apple Silicon archive is in Downloads.
 
 ```bash
-cargo install --locked --path . --force
-~/.cargo/bin/reverb --version
-~/.cargo/bin/reverb --list-voices
-~/.cargo/bin/reverb --test --voice Alice --rate 620 --text "Ciao, questa è una prova."
-~/.cargo/bin/reverb --test --voice Samantha --rate 450
+mkdir -p "$HOME/.local/bin"
+tar -xzf "$HOME/Downloads/reverb-macos-aarch64.tar.gz" -C "$HOME/.local/bin" reverb
+"$HOME/.local/bin/reverb" --version
+"$HOME/.local/bin/reverb" --list-voices
+"$HOME/.local/bin/reverb" --test --voice Alice --rate 620 --text "Ciao, questa è una prova."
+"$HOME/.local/bin/reverb" --test --voice Samantha --rate 450
 ```
 
 If either voice is missing, add it under **System Settings → Accessibility → Read & Speak** or substitute a voice listed by Reverb. The rates above are the values passed to macOS `say`. Lower them for slower playback.
@@ -32,7 +35,7 @@ Choose **Open Config** in the Hammerspoon menu and add this snippet to
 `reverbPath` to its absolute path.
 
 ```lua
-local reverbPath = os.getenv("HOME") .. "/.cargo/bin/reverb"
+local reverbPath = os.getenv("HOME") .. "/.local/bin/reverb"
 
 local function runReverb(args)
     hs.task.new(reverbPath, nil, args):start()
@@ -84,9 +87,13 @@ Tested on Ubuntu 24.04 with GNOME 46.
 
 ### 1. Install packages and Reverb
 
+Download `reverb-linux-x86_64.tar.gz` from [GitHub Releases](https://github.com/amarilz/reverb/releases). On ARM64, use `reverb-linux-aarch64.tar.gz` and adjust the command below. Run the commands from the directory containing the archive.
+
 ```bash
 sudo apt install speech-dispatcher speech-dispatcher-espeak-ng wl-clipboard alsa-utils pipx
-cargo install --locked --path . --force
+mkdir -p "$HOME/.local/bin"
+tar -xzf reverb-linux-x86_64.tar.gz -C "$HOME/.local/bin" reverb
+"$HOME/.local/bin/reverb" --version
 pipx install piper-tts
 ```
 
@@ -149,8 +156,8 @@ Restart Speech Dispatcher and test:
 ```bash
 systemctl --user restart speech-dispatcher
 spd-say -O                 # should list piper
-reverb --test --rate 50 --voice en_US-ryan-high
-reverb --test --rate 50 --voice it_IT-serena-high --text "Ciao, questa è una prova."
+"$HOME/.local/bin/reverb" --test --rate 50 --voice en_US-ryan-high
+"$HOME/.local/bin/reverb" --test --rate 50 --voice it_IT-serena-high --text "Ciao, questa è una prova."
 ```
 
 `--rate` ranges from `-100` to `100`: `0` is normal speed, `50` about 1.5x, `100` about 2.9x.
@@ -169,7 +176,7 @@ cat > ~/.local/bin/reverb-selection <<'EOF'
 text=$(wl-paste --primary --no-newline --type text 2>/dev/null)
 [ -n "$text" ] || exit 0
 printf '%s' "$text" | wl-copy || exit 1
-exec "$HOME/.cargo/bin/reverb" "$@"
+exec "$HOME/.local/bin/reverb" "$@"
 EOF
 chmod +x ~/.local/bin/reverb-selection
 ```
@@ -188,7 +195,7 @@ gsettings set $K:$B/reverb-start-en/ name 'Reverb: speak selection (English)'
 gsettings set $K:$B/reverb-start-en/ command "$HOME/.local/bin/reverb-selection --queue --skip-code --voice en_US-ryan-high --rate 50"
 gsettings set $K:$B/reverb-start-en/ binding '<Control><Shift>bracketleft'
 gsettings set $K:$B/reverb-stop/ name 'Reverb: stop'
-gsettings set $K:$B/reverb-stop/ command "$HOME/.cargo/bin/reverb --stop"
+gsettings set $K:$B/reverb-stop/ command "$HOME/.local/bin/reverb --stop"
 gsettings set $K:$B/reverb-stop/ binding '<Control>bracketright'
 ```
 
