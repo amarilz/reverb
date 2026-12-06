@@ -27,33 +27,6 @@ cargo install --locked --path . --force # installs into ~/.cargo/bin by default
 On Linux, install a clipboard reader (`wl-clipboard`, `xclip` or `xsel`) and at least one speech engine. For Speech Dispatcher, install `spd-say` and make the dispatcher available through its normal user socket or `SPEECHD_ADDRESS`.
 On Windows, the app uses Windows PowerShell and the installed System.Speech voices.
 
-## Configuration
-
-Reverb uses built-in defaults. Set the voice and rate with `--voice` and `--rate`, or load a JSON file explicitly with `--config <path>`. To create a sample `config.json` in the current directory, run:
-
-```bash
-reverb --init-config
-```
-
-Example configuration for Italian speech on macOS:
-
-```json
-{
-  "voice": "Alice",
-  "rate": "620"
-}
-```
-
-### JSON fields
-
-| Key                   | Type   | Default                 | Description               |
-|-----------------------|--------|-------------------------|---------------------------|
-| `voice`               | string | `""`                    | TTS voice name            |
-| `rate`                | string | `""`                    | Speaking rate             |
-| `pitch`               | string | `""`                    | Pitch (Linux only)        |
-| `prefer_linux_engine` | string | `"spd-say"`             | `"spd-say"`, `"espeak-ng"` or `"espeak"` |
-| `test_text`           | string | `"Hi, this is a test."` | Text used by `--test`     |
-
 ## Usage
 
 ```bash
@@ -62,18 +35,17 @@ reverb [flags]
 
 | Flag              | Description                             |
 |-------------------|-----------------------------------------|
-| `--config <path>` | Path to config file                     |
 | `--queue`         | Queue speech requests FIFO-style        |
 | `--skip-code`     | Skip fenced Markdown code blocks        |
 | `--stop`          | Stop current speech and clear the queue |
 | `--list-voices`   | Print available voices                  |
-| `--test`          | Speak the configured `test_text`        |
-| `--init-config`   | Generate a default config file          |
+| `--test`          | Speak a test phrase        |
 | `--version`       | Print the version                       |
 | `--voice <name>`  | Override voice                          |
 | `--rate <value>`  | Override rate                           |
-| `--pitch <value>` | Override pitch                          |
-| `--text <string>` | Override `test_text`                    |
+| `--pitch <value>` | Set pitch on Linux |
+| `--linux-engine <name>` | Prefer `spd-say` (default), `espeak-ng` or `espeak` on Linux |
+| `--text <string>` | Set the text for `--test`                    |
 
 ## Playback queue
 

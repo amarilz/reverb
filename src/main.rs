@@ -3,31 +3,24 @@ mod platform;
 mod queue;
 mod text;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use clap::Parser;
 use config::Config;
 use queue::Queue;
-use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 #[derive(Parser)]
 #[command(about = "Read clipboard text aloud", disable_version_flag = true)]
 struct Args {
-    /// Path to the JSON configuration
-    #[arg(long)]
-    config: Option<PathBuf>,
     /// Stop Reverb playback and clear the queue
     #[arg(long)]
     stop: bool,
     /// Print available voices
     #[arg(long)]
     list_voices: bool,
-    /// Speak the configured test text
+    /// Speak a test phrase
     #[arg(long)]
     test: bool,
-    /// Write the default configuration
-    #[arg(long)]
-    init_config: bool,
     /// Skip fenced Markdown code blocks
     #[arg(long)]
     skip_code: bool,
@@ -37,15 +30,18 @@ struct Args {
     /// Print the version
     #[arg(long)]
     version: bool,
-    /// Override the configured voice
+    /// Choose the speech voice
     #[arg(long)]
     voice: Option<String>,
-    /// Override the configured rate
+    /// Set the speaking rate
     #[arg(long, allow_hyphen_values = true)]
     rate: Option<String>,
-    /// Override the configured pitch
+    /// Set the pitch (Linux only)
     #[arg(long, allow_hyphen_values = true)]
     pitch: Option<String>,
+    /// Prefer a Linux speech engine
+    #[arg(long, value_parser = ["spd-say", "espeak-ng", "espeak"])]
+    linux_engine: Option<String>,
     /// Override the text used by --test
     #[arg(long)]
     text: Option<String>,
@@ -61,16 +57,6 @@ fn main() -> ExitCode {
 }
 
 fn run(args: Args) -> Result<()> {
-    if args.init_config {
-        let path = args
-            .config
-            .as_deref()
-            .unwrap_or_else(|| Path::new("config.json"));
-        Config::write_default(path)?;
-        println!("Default configuration written to: {}", path.display());
-        return Ok(());
-    }
-
     if args.stop {
         return Queue::for_user()?.stop();
     }
@@ -79,14 +65,12 @@ fn run(args: Args) -> Result<()> {
         return Ok(());
     }
 
-    let mut config = match args.config {
-        Some(path) => Config::load(&path).context("loading configuration")?,
-        None => Config::default(),
-    };
+    let mut config = Config::default();
     for (value, field) in [
         (args.voice, &mut config.voice),
         (args.rate, &mut config.rate),
         (args.pitch, &mut config.pitch),
+        (args.linux_engine, &mut config.prefer_linux_engine),
         (args.text, &mut config.test_text),
     ] {
         if let Some(value) = value.filter(|value| !value.is_empty()) {
