@@ -65,6 +65,9 @@ least one speech engine. For Speech Dispatcher, install `spd-say` and make the
 dispatcher available through its normal user socket or `SPEECHD_ADDRESS`.
 On Windows, the app uses Windows PowerShell and the installed System.Speech voices.
 
+See [SETUP.md](SETUP.md) for a step-by-step system setup, including a natural-sounding Piper
+voice and keyboard shortcuts on Linux.
+
 Build a local executable with `cargo build --release --locked`. The binary is in
 `target/release/`. Run `make release` to copy a build for the current platform
 into `dist/`. To build for another platform, use `make release-<rust-target>`;
