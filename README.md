@@ -1,56 +1,20 @@
-# reverb
+# Reverb
 
-A lightweight command-line clipboard-to-speech tool designed to accelerate information consumption through audio. In
-many situations, listening is significantly faster and less cognitively demanding than reading. `reverb` allows you to
-quickly send selected text to the operating system TTS engine and consume articles, documentation, notes, code reviews,
-or AI responses hands-free. \
-The workflow is intentionally minimal: **select text, trigger a shortcut, and continue working while the content is
-spoken aloud**.
+Reverb reads clipboard text aloud. Select text, trigger a shortcut, and keep working while it speaks.
 
----
+| Platform | Speech engine |
+| --- | --- |
+| macOS | `say` |
+| Linux | Speech Dispatcher (`spd-say`), eSpeak NG or eSpeak |
+| Windows | `System.Speech.SpeechSynthesizer` via Windows PowerShell |
 
-### Status
+## Installation
 
-`reverb` is primarily developed and personally used on **macOS**.
+Download a prebuilt archive from the [GitHub Releases](https://github.com/amarilz/reverb/releases) page and extract the executable. Rust and Cargo are only needed when building from source. Releases include macOS and Linux for x86-64 and ARM64, plus Windows x86-64.
 
-Current platform status:
+For installation commands, platform dependencies and global shortcuts, see [macOS with Hammerspoon](SETUP.md#macos-hammerspoon) and [Linux with GNOME and Piper](SETUP.md#linux-ubuntu-gnome-on-wayland).
 
-| Platform | Status                                                             |
-|----------|--------------------------------------------------------------------|
-| macOS    | Primary development platform                                      |
-| Linux    | Speech Dispatcher, eSpeak NG and eSpeak |
-| Windows  | Windows PowerShell with System.Speech                          |
-
----
-
-### Features
-
-* Reads text directly from the clipboard
-* Native OS TTS integration
-* FIFO speech queue
-* Skip Markdown code blocks during speech
-* Stop current speech and clear the queue
-* Voice / rate / pitch configuration
-* Cross-platform architecture
-
----
-
-### Platform Engines
-
-| Platform | Engine                                           |
-|----------|--------------------------------------------------|
-| macOS    | `say`                                            |
-| Linux    | `spd-say`, `espeak-ng` or `espeak`                            |
-| Windows  | `System.Speech.SpeechSynthesizer` via PowerShell |
-
----
-
-### Installation
-
-Download a prebuilt archive from the [GitHub Releases](https://github.com/amarilz/reverb/releases)
-page. Releases include macOS and Linux for x86-64 and ARM64, plus Windows x86-64.
-
-##### From source
+### From source
 
 Install Rust 1.89 or newer and Cargo.
 
@@ -60,32 +24,12 @@ cd reverb
 cargo install --locked --path . --force # installs into ~/.cargo/bin by default
 ```
 
-On Linux, install a clipboard reader (`wl-clipboard`, `xclip` or `xsel`) and at
-least one speech engine. For Speech Dispatcher, install `spd-say` and make the
-dispatcher available through its normal user socket or `SPEECHD_ADDRESS`.
+On Linux, install a clipboard reader (`wl-clipboard`, `xclip` or `xsel`) and at least one speech engine. For Speech Dispatcher, install `spd-say` and make the dispatcher available through its normal user socket or `SPEECHD_ADDRESS`.
 On Windows, the app uses Windows PowerShell and the installed System.Speech voices.
 
-Build a local executable with `cargo build --release --locked`. The binary is in
-`target/release/`. Run `make release` to copy a build for the current platform
-into `dist/`. To build for another platform, use `make release-<rust-target>`;
-`make release-all` builds all five targets when their Rust targets, linkers and
-SDKs are configured.
+## Configuration
 
-Edit the root `VERSION` file and run `make sync-version`. This updates the Cargo
-package version in `Cargo.toml` and `Cargo.lock`. Commit all three files so Cargo,
-`reverb --version` and GitHub Releases report the same version. Push to `main` or run the
-Release workflow manually from `main`. GitHub Actions tests and packages each
-target, creates the corresponding `v<version>` tag, and publishes the archives
-with release notes generated from Conventional Commits. Published versions are
-skipped.
-
----
-
-##### Configuration
-
-Reverb uses built-in defaults. Set the voice and rate with `--voice` and `--rate`,
-or load a JSON file explicitly with `--config <path>`. To create a sample
-`config.json` in the current directory, run:
+Reverb uses built-in defaults. Set the voice and rate with `--voice` and `--rate`, or load a JSON file explicitly with `--config <path>`. To create a sample `config.json` in the current directory, run:
 
 ```bash
 reverb --init-config
@@ -100,21 +44,17 @@ Example configuration for Italian speech on macOS:
 }
 ```
 
----
-
-### Configuration Options
+### JSON fields
 
 | Key                   | Type   | Default                 | Description               |
 |-----------------------|--------|-------------------------|---------------------------|
 | `voice`               | string | `""`                    | TTS voice name            |
 | `rate`                | string | `""`                    | Speaking rate             |
 | `pitch`               | string | `""`                    | Pitch (Linux only)        |
-| `prefer_linux_engine` | string | `"spd-say"`             | `"spd-say"` or `"espeak"` |
+| `prefer_linux_engine` | string | `"spd-say"`             | `"spd-say"`, `"espeak-ng"` or `"espeak"` |
 | `test_text`           | string | `"Hi, this is a test."` | Text used by `--test`     |
 
----
-
-### Usage
+## Usage
 
 ```bash
 reverb [flags]
@@ -135,13 +75,9 @@ reverb [flags]
 | `--pitch <value>` | Override pitch                          |
 | `--text <string>` | Override `test_text`                    |
 
----
+## Playback queue
 
-### FIFO Queue
-
-When `--queue` is enabled, multiple invocations are processed sequentially. This is particularly useful when repeatedly
-triggering the tool through keyboard shortcuts while reading articles or documentation. \
-Example:
+Use `--queue` to play multiple requests in submission order.
 
 ```bash
 reverb --queue --skip-code --voice Alice --rate 620
@@ -153,17 +89,9 @@ state directory, independent of the installed binary. On macOS this is
 `~/Library/Application Support/reverb`. Regular playback is silent on the command
 line. Errors go to standard error.
 
----
+## Skipping Markdown code blocks
 
-### Markdown Code Skipping
-
-When using:
-
-```bash
---skip-code
-```
-
-Markdown fenced code blocks are automatically removed before speech synthesis.
+Use `--skip-code` to skip fenced Markdown code blocks during playback.
 
 Example:
 
@@ -177,31 +105,8 @@ fmt.Println("this will be skipped")
 
 Inline code using single backticks is preserved.
 
----
+## Development and releases
 
-### Personal macOS Workflow
+Build a local executable with `cargo build --release --locked`. The binary is in `target/release/`. Run `make release` to copy a build for the current platform into `dist/`. To build for another platform, use `make release-<rust-target>`; `make release-all` builds all five targets when their Rust targets, linkers and SDKs are configured.
 
-`reverb` is mainly designed around a keyboard-driven workflow on macOS. I personally use three [Hammerspoon](https://github.com/hammerspoon/hammerspoon) shortcuts:
-
-##### Start TTS
-
-```bash
-reverb --queue --skip-code --voice Alice --rate 620
-reverb --queue --skip-code --voice Samantha --rate 450
-```
-
-Each shortcut copies the selection before launching Reverb. After a standard Cargo installation, use `~/.cargo/bin/reverb` as the executable path in Hammerspoon.
-
-Typical workflow:
-
-1. Select text
-2. Trigger keyboard shortcut
-3. Continue working while the text is spoken aloud
-
-##### Stop TTS
-
-```bash
-reverb --stop
-```
-
-This stops speech started by Reverb, including `--test` playback, and clears the remaining FIFO queue.
+Edit the root `VERSION` file and run `make sync-version`. This updates the Cargo package version in `Cargo.toml` and `Cargo.lock`. Commit all three files so Cargo, `reverb --version` and GitHub Releases report the same version. Push to `main` or run the Release workflow manually from `main`. GitHub Actions tests and packages each target, creates the corresponding `v<version>` tag, and publishes the archives with release notes generated from Conventional Commits. Published versions are skipped.
