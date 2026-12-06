@@ -1,6 +1,77 @@
 # System Setup
 
-How to prepare a machine for Reverb after cloning the repository.
+Set up Reverb and assign keyboard shortcuts to read and stop speech.
+
+- [macOS with Hammerspoon](#macos-hammerspoon)
+- [Linux with GNOME and Piper](#linux-ubuntu-gnome-on-wayland)
+
+## macOS (Hammerspoon)
+
+### 1. Install Reverb and check the voices
+
+From the repository root, with Rust and Cargo installed:
+
+```bash
+cargo install --locked --path . --force
+~/.cargo/bin/reverb --version
+~/.cargo/bin/reverb --list-voices
+~/.cargo/bin/reverb --test --voice Alice --rate 620 --text "Ciao, questa è una prova."
+~/.cargo/bin/reverb --test --voice Samantha --rate 450
+```
+
+If either voice is missing, add it under **System Settings → Accessibility → Read & Speak** or substitute a voice listed by Reverb. The rates above are the values passed to macOS `say`. Lower them for slower playback.
+
+### 2. Add the Hammerspoon shortcuts
+
+Install the [Lua edition of Hammerspoon](https://www.hammerspoon.org/go/), open
+it, and grant it access under **System Settings → Privacy & Security →
+Accessibility** so it can copy the selection.
+
+Choose **Open Config** in the Hammerspoon menu and add this snippet to
+`~/.hammerspoon/init.lua`. If you installed Reverb somewhere else, set
+`reverbPath` to its absolute path.
+
+```lua
+local reverbPath = os.getenv("HOME") .. "/.cargo/bin/reverb"
+
+local function runReverb(args)
+    hs.task.new(reverbPath, nil, args):start()
+end
+
+local function speakSelection(voice, rate)
+    hs.eventtap.keyStroke({"cmd"}, "c")
+    hs.timer.doAfter(0.15, function()
+        runReverb({"--queue", "--skip-code", "--voice", voice, "--rate", rate})
+    end)
+end
+
+hs.hotkey.bind({"cmd"}, "[", function()
+    speakSelection("Alice", "620")
+end)
+
+hs.hotkey.bind({"cmd", "shift"}, "[", function()
+    speakSelection("Samantha", "450")
+end)
+
+hs.hotkey.bind({"cmd"}, "]", function()
+    runReverb({"--stop"})
+end)
+```
+
+### 3. Reload and try the shortcuts
+
+Save the file and choose **Reload Config** from the Hammerspoon menu. Select
+some text in another app and use one of these shortcuts:
+
+| Shortcut | Action |
+| --- | --- |
+| `⌘ [` | Read in Italian with Alice at rate 620 |
+| `⌘ ⇧ [` | Read in English with Samantha at rate 450 |
+| `⌘ ]` | Stop playback and clear the queue |
+
+The first two shortcuts copy the selection to the clipboard. They pass voice
+and rate directly to Reverb, so you can switch voices between queued items
+without maintaining JSON files.
 
 ## Linux (Ubuntu, GNOME on Wayland)
 
@@ -88,17 +159,16 @@ voice, download it and add an `AddVoice` line. An unknown voice name plays nothi
 
 ### 4. Keyboard shortcuts
 
-On macOS the shortcut copies the selection first. This wrapper does the same with the Wayland
-primary selection (the highlighted text), so there is no need to press Ctrl+C:
+This wrapper copies the highlighted Wayland selection to the clipboard and then starts Reverb:
 
 ```bash
+mkdir -p ~/.local/bin
 cat > ~/.local/bin/reverb-selection <<'EOF'
 #!/bin/sh
 # Copy the highlighted text to the clipboard, then pass it to Reverb.
 text=$(wl-paste --primary --no-newline --type text 2>/dev/null)
-if [ -n "$text" ]; then
-    printf '%s' "$text" | wl-copy
-fi
+[ -n "$text" ] || exit 0
+printf '%s' "$text" | wl-copy || exit 1
 exec "$HOME/.cargo/bin/reverb" "$@"
 EOF
 chmod +x ~/.local/bin/reverb-selection
