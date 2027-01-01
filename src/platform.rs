@@ -255,10 +255,10 @@ mod tests {
     #[test]
     fn keeps_text_after_angle_brackets_for_macos_speech() {
         assert_eq!(
-            macos_speech_text("Nel parser intercetterei <table> e continuerei a leggere."),
-            "Nel parser intercetterei ‹table› e continuerei a leggere."
+            macos_speech_text("In the parser I would catch <table> and keep reading."),
+            "In the parser I would catch ‹table› and keep reading."
         );
         assert_eq!(macos_speech_text("3 < 5, 7 > 6."), "3 ‹ 5, 7 › 6.");
-        assert_eq!(macos_speech_text("Testo normale."), "Testo normale.");
+        assert_eq!(macos_speech_text("Plain text."), "Plain text.");
     }
 }
