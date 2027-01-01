@@ -7,6 +7,8 @@ use std::time::Duration;
 
 #[cfg(any(target_os = "linux", all(unix, test)))]
 mod dispatcher;
+#[cfg(target_os = "macos")]
+mod panel;
 
 pub fn clipboard() -> Result<Vec<u8>> {
     match std::env::consts::OS {
@@ -194,7 +196,11 @@ fn play(command: &mut Command, text: &str, config: &Config, generation: &Generat
         .stderr(errors.try_clone()?)
         .spawn()
         .with_context(|| format!("starting {:?}", command.get_program()))?;
+    #[cfg(target_os = "macos")]
+    let _panel = panel::show();
     let result = loop {
+        #[cfg(target_os = "macos")]
+        panel::pump();
         match generation.cancelled() {
             Ok(true) => break Ok(None),
             Ok(false) => {}
