@@ -7,6 +7,8 @@ use std::time::Duration;
 
 #[cfg(any(target_os = "linux", all(unix, test)))]
 mod dispatcher;
+#[cfg(target_os = "macos")]
+mod panel;
 
 pub fn clipboard() -> Result<Vec<u8>> {
     match std::env::consts::OS {
@@ -194,7 +196,11 @@ fn play(command: &mut Command, text: &str, config: &Config, generation: &Generat
         .stderr(errors.try_clone()?)
         .spawn()
         .with_context(|| format!("starting {:?}", command.get_program()))?;
+    #[cfg(target_os = "macos")]
+    let _panel = panel::show();
     let result = loop {
+        #[cfg(target_os = "macos")]
+        panel::pump();
         match generation.cancelled() {
             Ok(true) => break Ok(None),
             Ok(false) => {}
@@ -249,10 +255,10 @@ mod tests {
     #[test]
     fn keeps_text_after_angle_brackets_for_macos_speech() {
         assert_eq!(
-            macos_speech_text("Nel parser intercetterei <table> e continuerei a leggere."),
-            "Nel parser intercetterei ‹table› e continuerei a leggere."
+            macos_speech_text("In the parser I would catch <table> and keep reading."),
+            "In the parser I would catch ‹table› and keep reading."
         );
         assert_eq!(macos_speech_text("3 < 5, 7 > 6."), "3 ‹ 5, 7 › 6.");
-        assert_eq!(macos_speech_text("Testo normale."), "Testo normale.");
+        assert_eq!(macos_speech_text("Plain text."), "Plain text.");
     }
 }

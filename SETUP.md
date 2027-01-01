@@ -18,7 +18,7 @@ mkdir -p "$HOME/.local/bin"
 tar -xzf "$HOME/Downloads/reverb-macos-aarch64.tar.gz" -C "$HOME/.local/bin" reverb
 "$HOME/.local/bin/reverb" --version
 "$HOME/.local/bin/reverb" --list-voices
-"$HOME/.local/bin/reverb" --test --voice Alice --rate 620 --text "Ciao, questa è una prova."
+"$HOME/.local/bin/reverb" --test --voice Alice --rate 620 --text "Hello, this is a test."
 "$HOME/.local/bin/reverb" --test --voice Samantha --rate 450
 ```
 
@@ -157,7 +157,7 @@ Restart Speech Dispatcher and test:
 systemctl --user restart speech-dispatcher
 spd-say -O                 # should list piper
 "$HOME/.local/bin/reverb" --test --rate 50 --voice en_US-ryan-high
-"$HOME/.local/bin/reverb" --test --rate 50 --voice it_IT-serena-high --text "Ciao, questa è una prova."
+"$HOME/.local/bin/reverb" --test --rate 50 --voice it_IT-serena-high --text "Hello, this is a test."
 ```
 
 `--rate` ranges from `-100` to `100`: `0` is normal speed, `50` about 1.5x, `100` about 2.9x.

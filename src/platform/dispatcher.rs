@@ -265,7 +265,7 @@ mod tests {
             line.clear();
             socket.read_line(&mut line)?;
             socket.read_line(&mut line)?;
-            assert_eq!(line, "Ciao\r\n.\r\n");
+            assert_eq!(line, "Hello\r\n.\r\n");
             socket
                 .get_mut()
                 .write_all(b"225-1\r\n225 QUEUED\r\n702-1\r\n702 END\r\n")?;
@@ -277,7 +277,7 @@ mod tests {
             rate: "50".into(),
             ..Config::default()
         };
-        let playback = speak_on(Box::new(client), "Ciao", &config, &generation);
+        let playback = speak_on(Box::new(client), "Hello", &config, &generation);
         server.join().expect("mock dispatcher panicked")?;
         playback
     }
